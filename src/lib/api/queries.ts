@@ -4,8 +4,8 @@ import { useMutation, useQuery, useQueryClient, type QueryClient, type UseQueryO
 import { useSyncExternalStore } from "react";
 import { api, ApiError } from "./client";
 import type {
-  Alert, Article, ArticleCard, Comment, Complaint, Contact, Instructor, Listing, Meetup, MyProfile, NewsPage, Page, Review,
-  Submission, Target, User, Vote, Waiting,
+  Alert, Article, ArticleCard, Comment, Complaint, Contact, Instructor, Listing, MyProfile, NewsPage, Notices, Page, Review,
+  Submission, Target, Trip, User, Vote, Waiting,
 } from "./types";
 
 export function query(params: Record<string, string | number | boolean | null | undefined>): string {
@@ -41,7 +41,10 @@ export const useMe = () =>
   });
 
 export const useNews = () => useLive({ queryKey: ["news"], queryFn: () => api<NewsPage>("/news"), refetchInterval: 60_000 });
-export const useMeetups = () => useLive({ queryKey: ["meetups"], queryFn: () => api<Meetup[]>("/meetups") });
+export const useTrips = () => useLive({ queryKey: ["trips"], queryFn: () => api<Trip[]>("/trips") });
+export const useTrip = (id: number) => useLive({ queryKey: ["trip", id], queryFn: () => api<Trip>(`/trips/${id}`), refetchInterval: 30_000 });
+export const useNotices = (on: boolean) =>
+  useLive({ queryKey: ["notices"], queryFn: () => api<Notices>("/notifications"), enabled: on, refetchInterval: 30_000 });
 export const useDebates = () => useLive({ queryKey: ["debates"], queryFn: () => api<Article[]>("/debates") });
 export const useArticles = (p: { category?: string; q?: string; limit?: number }) =>
   useLive({ queryKey: ["articles", p], queryFn: () => api<Page<ArticleCard>>(`/articles${query(p)}`), placeholderData: (d) => d });
@@ -126,14 +129,24 @@ export function useComplaintVote() {
     },
   });
 }
-export function useMeetupAction() {
+/** Everything done to a trip answers with the trip as it is now. */
+export function useTripAction(id: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, action }: { id: number; action: "join" | "leave" | "delete" }) =>
-      action === "delete"
-        ? api<null>(`/meetups/${id}`, { method: "DELETE" })
-        : api<Meetup>(`/meetups/${id}/${action}`, { method: "POST" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["meetups"] }),
+    mutationFn: ({ path, method = "POST", body }: { path: string; method?: "POST" | "PUT"; body?: unknown }) => api<Trip>(`/trips/${id}${path}`, { method, body }),
+    onSuccess: (trip, { path }) => {
+      put(qc, "trip", trip);
+      const answered = /^\/people\/(\d+)\//.exec(path);
+      if (answered)
+        qc.setQueryData<Notices>(["notices"], (n) => {
+          const requests = n?.requests.filter((r) => r.trip_id !== id || r.user_id !== Number(answered[1]));
+          return n && requests && { ...n, requests, unread: n.unread - (n.requests.length - requests.length) };
+        });
+      qc.invalidateQueries({ queryKey: ["trips"] });
+      qc.invalidateQueries({ queryKey: ["notices"] });
+    },
+    // Somebody else was faster: show how it is now.
+    onError: () => qc.invalidateQueries({ queryKey: ["trip", id] }),
   });
 }
 export const useContact = (kind: "listings" | "instructors", id: number) =>

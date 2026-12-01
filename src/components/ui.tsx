@@ -1,7 +1,7 @@
 "use client";
 
 import { clsx } from "clsx";
-import { Camera, Check, ChevronLeft, Phone, Send, Share2 } from "lucide-react";
+import { Camera, Check, ChevronLeft, Minus, Phone, Plus, Send, Share2 } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useId, useState } from "react";
@@ -100,6 +100,25 @@ export function PriceInput({ value, onChange, ...rest }: Omit<React.ComponentPro
       value={value ? value.toLocaleString("ru").replace(/\s/g, " ") : ""}
       onChange={(e) => onChange(Number(e.target.value.replace(/\D/g, "").slice(0, 10)))}
     />
+  );
+}
+
+/** Two big buttons instead of a keyboard. */
+export function Stepper({ label, value, min, max, onChange }: { label: string; value: number; min: number; max: number; onChange: (n: number) => void }) {
+  const [roll, setRoll] = useState<"up" | "down">();
+  const step = (by: 1 | -1) => {
+    setRoll(by > 0 ? "up" : "down");
+    onChange(value + by);
+  };
+  return (
+    <div className={s.field} role="group" aria-label={label}>
+      <span>{label}</span>
+      <div className={s.stepper}>
+        <button type="button" aria-label={`${label}: ${value - 1}`} disabled={value <= min} onClick={() => step(-1)}><Minus size={22} aria-hidden /></button>
+        <output aria-live="polite"><span key={value} data-roll={roll}>{value}</span></output>
+        <button type="button" aria-label={`${label}: ${value + 1}`} disabled={value >= max} onClick={() => step(1)}><Plus size={22} aria-hidden /></button>
+      </div>
+    </div>
   );
 }
 

@@ -40,7 +40,18 @@ export function until(iso: string, locale: Locale, now = Date.now()): string | n
   const w = { uz: ["daq.", "soat"], ru: ["мин", "ч"], en: ["min", "h"] }[locale];
   return min < 60 ? `${min} ${w[0]}` : `${Math.round(min / 60)} ${w[1]}`;
 }
-/** "2026-12-06T06:30" from a datetime-local field, as Tashkent time. */
+const DAY = 86_400_000;
+const inTashkent = (ms: number) => new Date(ms + 5 * 3_600_000).toISOString();
+/** "2026-12-06", for a date field. */
+export const dayValue = (iso: string | number) => inTashkent(typeof iso === "number" ? iso : Date.parse(iso)).slice(0, 10);
+export const timeValue = (iso: string) => inTashkent(Date.parse(iso)).slice(11, 16);
+export const dayIn = (days: number) => dayValue(Date.now() + days * DAY);
+/** The next such day, not today. 6: Saturday, 0: Sunday. */
+export function nextDay(day: number): string {
+  const today = new Date(`${dayIn(0)}T00:00:00Z`).getUTCDay();
+  return dayIn((day - today + 7) % 7 || 7);
+}
+/** "2026-12-06T06:30" as Tashkent time. */
 export const tashkentIso = (local: string) => `${local}:00+05:00`;
 
 export const phoneText = (p: string) => p.replace(/^\+998(\d{2})(\d{3})(\d{2})(\d{2})$/, "+998 $1 $2-$3-$4");

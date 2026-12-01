@@ -7,8 +7,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 import { api } from "@/lib/api/client";
 import { useListing, useListings, useMe } from "@/lib/api/queries";
-import { CONDITIONS, GEAR, type Condition, type Gear, type Listing, type ListingDraft, type ListingStatus, type Mode } from "@/lib/api/types";
-import { ago, som } from "@/lib/format";
+import { CONDITIONS, GEAR, type Condition, type Gear, type Listing, type ListingDraft, type ListingStatus, type Mode, type User } from "@/lib/api/types";
+import { ago, phoneText, som } from "@/lib/format";
 import { photoForm } from "@/lib/photo";
 import s from "@/styles/sign.module.css";
 import { GearArt } from "./art";
@@ -201,14 +201,14 @@ export function SellView() {
             <div><button className={clsx(s.btn, s.btnLine)} disabled={ask.isPending}><Sparkles size={20} aria-hidden /> {ask.isPending ? t("sell.filling") : t("sell.fill")}</button></div>
             {ask.isError && <p className={s.err} role="alert">{t("sell.agentOff")}</p>}
           </form>
-          <SellForm key={JSON.stringify(draft)} draft={draft ?? EMPTY} onMade={setMade} />
+          <SellForm key={JSON.stringify(draft)} draft={draft ?? EMPTY} me={me} onMade={setMade} />
         </>
       )}
     </>
   );
 }
 
-function SellForm({ draft, onMade }: { draft: ListingDraft; onMade: (l: Listing) => void }) {
+function SellForm({ draft, me, onMade }: { draft: ListingDraft; me: User; onMade: (l: Listing) => void }) {
   const t = useTranslations();
   const qc = useQueryClient();
   const [mode, setMode] = useState<Mode>(draft.mode ?? "sale");
@@ -260,8 +260,8 @@ function SellForm({ draft, onMade }: { draft: ListingDraft; onMade: (l: Listing)
       <Field label={t("sell.city")}><input className={s.input} name="city" maxLength={40} defaultValue="Toshkent" autoComplete="address-level2" /></Field>
       <Field label={<>{t("sell.description")} ({t("common.optional")})</>}><textarea className={s.input} name="description" maxLength={3000} defaultValue={draft.description ?? ""} /></Field>
       <div className={s.two}>
-        <Field label={t("sell.phone")}><input className={s.input} name="phone" type="tel" autoComplete="tel" placeholder="+998 90 123 45 67" /></Field>
-        <Field label={t("sell.telegram")}><input className={s.input} name="telegram" autoCapitalize="none" autoCorrect="off" placeholder="username" /></Field>
+        <Field label={t("sell.phone")}><input className={s.input} name="phone" type="tel" defaultValue={phoneText(me.phone ?? "")} autoComplete="tel" placeholder="+998 90 123 45 67" /></Field>
+        <Field label={t("sell.telegram")}><input className={s.input} name="telegram" defaultValue={me.telegram ?? ""} autoCapitalize="none" autoCorrect="off" placeholder="username" /></Field>
       </div>
       <p className={s.meta}>{t("sell.contact")}</p>
       <ErrorLine error={save.error} />

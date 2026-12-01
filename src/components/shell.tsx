@@ -1,56 +1,19 @@
 "use client";
 
 import { clsx } from "clsx";
-import { BookOpen, GraduationCap, MessageCircleQuestion, Newspaper, Send, Tag, UserRound } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
-import { Suspense } from "react";
+import { MessageCircleQuestion, UserRound } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Suspense, useLayoutEffect, useRef } from "react";
 import { useLocale, useTranslations } from "use-intl";
-import { useMe } from "@/lib/api/queries";
-import { localeNames, localePath, locales, splitLocale, type Locale } from "@/lib/i18n/config";
+import { useMe, useNotices } from "@/lib/api/queries";
+import { localeNames, localePath, locales, type Locale } from "@/lib/i18n/config";
+import { arrive } from "@/lib/motion";
 import s from "@/styles/sign.module.css";
+import { tabOf, Tabs, useRest } from "./tabs";
 import { Link } from "./ui";
+import { Waiting } from "./waiting";
 
-const NAV = [
-  { href: "/", key: "news", icon: Newspaper },
-  { href: "/articles", key: "articles", icon: BookOpen },
-  { href: "/send", key: "send", icon: Send },
-  { href: "/learn", key: "learn", icon: GraduationCap },
-  { href: "/sale", key: "sale", icon: Tag },
-] as const;
-
-function useRest() {
-  return splitLocale(usePathname()).rest;
-}
-const within = (rest: string, href: string) =>
-  href === "/" ? rest === "/" : rest === href || rest.startsWith(`${href}/`) || (href === "/learn" && rest === "/teach");
-
-function Nav({ rest }: { rest: string | null }) {
-  const t = useTranslations("nav");
-  return (
-    <nav className={s.nav} aria-label={t("pages")}>
-      {NAV.map(({ href, key, icon: Icon }) => (
-        <Link
-          key={href}
-          href={href}
-          className={clsx(s.plate, key === "send" && s.plateSend)}
-          aria-current={rest !== null && within(rest, href) ? "page" : undefined}
-        >
-          <Icon aria-hidden />
-          {key === "send" ? (
-            <>
-              <span className={s.short}>{t("sendShort")}</span>
-              <span className={s.wide}>{t("send")}</span>
-            </>
-          ) : (
-            t(key)
-          )}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-const LiveNav = () => <Nav rest={useRest()} />;
+const LiveTabs = () => <Tabs rest={useRest()} />;
 
 function Language() {
   const t = useTranslations("nav");
@@ -69,13 +32,36 @@ function Language() {
 function Account() {
   const t = useTranslations("nav");
   const { data: me } = useMe();
+  const unread = useNotices(!!me).data?.unread ?? 0;
   if (me)
     return (
-      <Link className={s.topLink} href="/me" aria-label={t("me")}>
-        <UserRound size={22} aria-hidden /> <span className={s.wide}>{me.username}</span>
+      <Link className={clsx(s.topLink, s.account)} href="/me" aria-label={unread ? t("meNew", { n: unread }) : t("me")}>
+        <span className={s.avatar}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- served by our own API, already resized */}
+          {me.photo ? <img src={me.photo} alt="" width={36} height={36} /> : <UserRound size={22} aria-hidden />}
+          {unread > 0 && <b key={unread} className={s.badge}>{unread > 9 ? "9+" : unread}</b>}
+        </span>
+        <span className={s.wide}>{me.username}</span>
       </Link>
     );
   return <Link className={s.topLink} href="/join">{t("join")}</Link>;
+}
+
+const depth = (rest: string) => rest.split("/").filter(Boolean).length;
+
+function PageMotion() {
+  const rest = useRest();
+  const was = useRef(rest);
+  useLayoutEffect(() => {
+    const from = was.current;
+    was.current = rest;
+    const page = document.getElementById("page");
+    if (from === rest || !page) return;
+    const [a, b] = [tabOf(from), tabOf(rest)];
+    if (a >= 0 && b >= 0 && a !== b) arrive(page, b > a ? 36 : -36, 0);
+    else arrive(page, 0, depth(rest) >= depth(from) ? 22 : -14);
+  }, [rest]);
+  return null;
 }
 
 export function Shell({ children }: { children: React.ReactNode }) {
@@ -90,8 +76,12 @@ export function Shell({ children }: { children: React.ReactNode }) {
           <Account />
           <Suspense><Language /></Suspense>
         </header>
-        <Suspense fallback={<Nav rest={null} />}><LiveNav /></Suspense>
-        <main id="main" className={s.main}>{children}</main>
+        <Suspense fallback={<Tabs rest={null} />}><LiveTabs /></Suspense>
+        <Suspense><PageMotion /></Suspense>
+        <main id="main" className={s.main}>
+          <Suspense><Waiting /></Suspense>
+          <div id="page">{children}</div>
+        </main>
       </div>
     </>
   );

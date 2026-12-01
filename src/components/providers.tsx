@@ -12,7 +12,7 @@ import type { Messages } from "@/lib/i18n/messages";
 
 const DAY = 24 * 60 * 60 * 1000;
 // Public pages only: on the mountain the last copy is better than a blank page.
-const KEPT = new Set(["news", "meetups", "articles", "instructors", "listings"]);
+const KEPT = new Set(["news", "articles", "instructors", "listings"]);
 
 const nothing: Persister = { persistClient: async () => {}, restoreClient: async () => undefined, removeClient: async () => {} };
 

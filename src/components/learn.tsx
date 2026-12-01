@@ -10,7 +10,7 @@ import placesJson from "@/data/places.json";
 import pricesJson from "@/data/prices.json";
 import { api } from "@/lib/api/client";
 import { useInstructor, useInstructors, useMe, useMyInstructor, useReviews } from "@/lib/api/queries";
-import type { Availability, Discipline, Instructor, Lang, MyProfile, PriceRow, Review } from "@/lib/api/types";
+import type { Availability, Discipline, Instructor, Lang, MyProfile, PriceRow, Review, User } from "@/lib/api/types";
 import { ago, phoneText, som } from "@/lib/format";
 import type { Messages } from "@/lib/i18n/messages";
 import { photoForm } from "@/lib/photo";
@@ -107,7 +107,7 @@ function Rating({ i }: { i: Pick<Instructor, "rating" | "reviews_count"> }) {
   return <span className={s.stars}><Star className={s.star} />{i.rating.toFixed(1)} ({i.reviews_count})</span>;
 }
 
-function Face({ i }: { i: Pick<Instructor, "id" | "photo" | "name"> }) {
+export function Face({ i }: { i: Pick<Instructor, "id" | "photo" | "name"> }) {
   // eslint-disable-next-line @next/next/no-img-element -- served by our own API, already resized
   return i.photo ? <img className={s.face} src={i.photo} alt={i.name} loading="lazy" /> : <Portrait look={((i.id % 4) + 1) as 1 | 2 | 3 | 4} className={s.face} />;
 }
@@ -287,7 +287,7 @@ export function TeachView() {
       <h1 className={s.h1}>{t("title")}</h1>
       <p className={s.lead}>{t("lead")}</p>
       <div className={s.block}>
-        {isPending || (me && mine.isPending) ? <Loading /> : !me ? <NeedAccount text={t("needAccount")} /> : mine.isError ? <Failed error={mine.error} retry={() => mine.refetch()} /> : <TeachForm key={mine.data?.id ?? 0} mine={mine.data ?? null} />}
+        {isPending || (me && mine.isPending) ? <Loading /> : !me ? <NeedAccount text={t("needAccount")} /> : mine.isError ? <Failed error={mine.error} retry={() => mine.refetch()} /> : <TeachForm key={mine.data?.id ?? 0} mine={mine.data ?? null} me={me} />}
       </div>
     </>
   );
@@ -297,7 +297,7 @@ const LANGS: Lang[] = ["uz", "ru", "en"];
 const STATES: Availability[] = ["available", "busy", "off_season"];
 const toggle = <T,>(list: T[], x: T) => (list.includes(x) ? list.filter((y) => y !== x) : [...list, x]);
 
-function TeachForm({ mine }: { mine: MyProfile | null }) {
+function TeachForm({ mine, me }: { mine: MyProfile | null; me: User }) {
   const t = useTranslations("teach");
   const ti = useTranslations("instructor");
   const c = useTranslations("common");
@@ -348,8 +348,8 @@ function TeachForm({ mine }: { mine: MyProfile | null }) {
           <Field label={t("years")}><input className={s.input} name="years" type="number" inputMode="numeric" min={0} max={60} required defaultValue={mine?.experience_years} /></Field>
           <Field label={<>{t("hourly")}, {c("som")}</>}><PriceInput value={hourly} onChange={setHourly} required placeholder={"500 000"} /></Field>
         </div>
-        <Field label={t("phone")}><input className={s.input} name="phone" type="tel" required defaultValue={mine ? phoneText(mine.phone) : ""} autoComplete="tel" placeholder="+998 90 123 45 67" /></Field>
-        <Field label={<>Telegram ({c("optional")})</>}><input className={s.input} name="telegram" defaultValue={mine?.telegram ?? ""} autoCapitalize="none" autoCorrect="off" placeholder="username" /></Field>
+        <Field label={t("phone")}><input className={s.input} name="phone" type="tel" required defaultValue={phoneText(mine?.phone ?? me.phone ?? "")} autoComplete="tel" placeholder="+998 90 123 45 67" /></Field>
+        <Field label={<>Telegram ({c("optional")})</>}><input className={s.input} name="telegram" defaultValue={(mine ? mine.telegram : me.telegram) ?? ""} autoCapitalize="none" autoCorrect="off" placeholder="username" /></Field>
         <Field label={t("status")}>
           <select className={s.input} name="availability" defaultValue={mine?.availability ?? "available"}>{STATES.map((x) => <option key={x} value={x}>{ti(`status.${x}`)}</option>)}</select>
         </Field>

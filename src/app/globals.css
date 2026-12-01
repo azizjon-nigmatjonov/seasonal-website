@@ -32,6 +32,10 @@ html {
 body {
   margin: 0;
 }
+/* The page stays where it is below an open sheet. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
 body.sign {
   background: var(--snow);
   color: var(--ink);
@@ -51,11 +55,32 @@ body.sign :focus-visible {
 body.sign :is(button, select, summary, [role="button"]):not(:disabled) {
   cursor: pointer;
 }
+/* Less movement: colours and fades stay, nothing travels. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
-    transition-duration: 1ms !important;
+    transition-property: color, background-color, border-color, opacity !important;
+    transition-delay: 0ms !important;
     animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
   }
+}
+
+/* The edges of the drop in the bottom bar: registered, so that each can move on its own. */
+@property --l {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 0%;
+}
+@property --r {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: 80%;
+}
+@property --rim {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
 }

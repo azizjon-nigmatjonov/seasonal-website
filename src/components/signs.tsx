@@ -47,7 +47,7 @@ export function Pictogram({ severity }: { severity: Severity }) {
 export function Poles({ count, needed, label }: { count: number; needed: number; label: string }) {
   return (
     <span className={s.poles} role="img" aria-label={label}>
-      {Array.from({ length: needed }, (_, i) => <span key={i} className={clsx(s.pole, i < count && s.planted)} />)}
+      {Array.from({ length: needed }, (_, i) => <span key={i} className={clsx(s.pole, i < count && s.planted)} style={{ "--n": i } as React.CSSProperties} />)}
     </span>
   );
 }
@@ -62,13 +62,13 @@ export function TrailBoard({ wide }: { wide?: boolean }) {
   const [open, setOpen] = useState<number | null>(null);
   return (
     <ol className={clsx(s.board, wide && s.boardWide)}>
-      {trails.map((x) => (
+      {trails.map((x, n) => (
         <li key={x.number}>
           <button className={s.trail} aria-expanded={open === x.number} onClick={() => setOpen(open === x.number ? null : x.number)}>
             <Disc t={x} />
             <span className={s.trailName}>{x.name}<span className={s.srOnly}>, {t(`level.${x.level}`)}</span></span>
-            <svg className={clsx(s.slope, s[`${x.level}Line`])} viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
-              <path d={`M0 2 L${(x.length_m / LONGEST) * 100} ${2 + (x.drop_m / HIGHEST) * 16}`} vectorEffect="non-scaling-stroke" />
+            <svg style={{ "--n": n } as React.CSSProperties} className={clsx(s.slope, s[`${x.level}Line`])} viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true">
+              <path d={`M0 2 L${(x.length_m / LONGEST) * 100} ${2 + (x.drop_m / HIGHEST) * 16}`} vectorEffect="non-scaling-stroke" pathLength={1} />
             </svg>
             <span className={s.trailLen}>{som(x.length_m)} m</span>
           </button>

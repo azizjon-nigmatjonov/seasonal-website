@@ -1,4 +1,6 @@
-export type User = { id: number; username: string; role: "user" | "admin"; locale: string; has_email: boolean; email_verified: boolean };
+export type User = { id: number; username: string; role: "user" | "admin"; locale: string; has_email: boolean; email_verified: boolean;
+  phone: string | null; telegram: string | null; photo: string | null; ski_years: number | null; snowboard_years: number | null; hobbies: string | null;
+};
 export type Registered = { user: User; recovery_code: string };
 export type Severity = "info" | "warning" | "danger";
 export type Alert = {
@@ -17,7 +19,7 @@ export type Article = ArticleCard & { text: string; source_url: string | null; a
 export type Comment = { id: number; username: string; body: string; created_at: string };
 export type NewsPage = { alerts: Alert[]; articles: ArticleCard[] };
 export type Submission = { kind: "article" | "alert"; id: number; status: string; tracking: string; reason?: string | null };
-export type Target = "article" | "alert" | "comment" | "listing" | "instructor" | "meetup" | "review";
+export type Target = "article" | "alert" | "comment" | "listing" | "instructor" | "trip" | "review";
 export type Complaint = {
   id: number; target_type: Target; target_id: number; target_title: string; reason: string; status: "open" | "upheld" | "dismissed";
   supporters: number; opponents: number; needed: number; my_vote: boolean | null; resolution: string | null; closes_at: string; created_at: string;
@@ -48,12 +50,20 @@ export type Instructor = {
 };
 export type MyProfile = Instructor & { phone: string; telegram: string | null };
 export type Review = { id: number; username: string; stars: number; text: string; created_at: string };
-export type MeetupKind = "ride" | "ride_together" | "group_lesson" | "event";
-export type Meetup = {
-  id: number; host: string; kind: MeetupKind; title: string; text: string; resort: string; starts_at: string; meeting_point: string;
-  seats: number; seats_left: number; share_uzs: number; telegram: string | null; guests: string[]; joined: boolean; mine: boolean;
+export type Person = {
+  user_id: number; username: string; owner: boolean; me: boolean; has_car: boolean; free_seats: number; message: string; photo: string | null;
+  ski_years: number | null; snowboard_years: number | null; hobbies: string | null; phone: string | null; telegram: string | null;
 };
+export type Trip = {
+  id: number; resort: string; starts_at: string; meeting_point: string; size: number; people: number; cars: number; free_seats: number; need_seats: number;
+  note: string; my_status: "owner" | "member" | "asked" | "declined" | null; owner: string | null; members: Person[]; requests_count: number; requests: Person[];
+};
+export type Car = { has_car: boolean; free_seats: number };
+export type NoticeKind = "asked" | "accepted" | "declined" | "removed" | "left" | "changed" | "cancelled";
+export type Notice = { id: number; kind: NoticeKind; trip_id: number; actor: string; starts_at: string; meeting_point: string; created_at: string; read: boolean; open: boolean };
+export type JoinRequest = { trip_id: number; user_id: number; username: string; photo: string | null; starts_at: string; meeting_point: string; full: boolean };
+export type Notices = { unread: number; requests: JoinRequest[]; items: Notice[] };
 export type Page<T> = { items: T[]; total: number };
 export type ChatMessage = { role: "user" | "assistant"; content: string };
-export type PendingAction = { tool: string; args: Record<string, unknown>; summary: string };
+export type PendingAction = { tool: string; args: Record<string, unknown>; summary: [string, string][] };
 export type ChatReply = { reply: string; pending_action: PendingAction | null; tools: string[]; done: boolean | null };

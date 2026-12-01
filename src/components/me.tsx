@@ -1,16 +1,22 @@
 "use client";
 
 import { clsx } from "clsx";
-import { useState } from "react";
+import { Check } from "lucide-react";
+import { useEffect, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 import { api } from "@/lib/api/client";
-import { useBlocked, useMe, useMyInstructor, useMyListings, useWaiting } from "@/lib/api/queries";
-import type { Complaint, Registered, User } from "@/lib/api/types";
+import { ago, clock, dayMonth, phoneText } from "@/lib/format";
+import { useBlocked, useMe, useMyInstructor, useMyListings, useNotices, useWaiting } from "@/lib/api/queries";
+import type { Complaint, Notice, Notices, Registered, User } from "@/lib/api/types";
+import { useFlip } from "@/lib/motion";
 import s from "@/styles/sign.module.css";
+import { photoForm } from "@/lib/photo";
 import { RecoveryCode } from "./auth";
+import { Face } from "./learn";
 import { Hang } from "./sale";
-import { Back, ErrorLine, Failed, Field, Link, Loading, NeedAccount, SureButton, useGo, useMember } from "./ui";
+import { Back, ErrorLine, Failed, Field, Link, Loading, NeedAccount, PhotoInput, SureButton, useGo, useMember } from "./ui";
+import { RequestRow } from "./waiting";
 
 export function MeView() {
   const t = useTranslations();
@@ -38,6 +44,8 @@ export function MeView() {
         {me.role === "admin" && <Link className={s.btn} href="/owner">{t("me.owner")}</Link>}
         <button className={clsx(s.btn, s.btnLine)} disabled={logout.isPending} onClick={() => logout.mutate()}>{t("auth.logout")}</button>
       </div>
+      <Notifications />
+      <Profile me={me} />
       <section className={s.block}>
         <div className={s.blockHead}><h2 className={s.h2}>{t("me.listings")}</h2><Link className={s.link} href="/sale/new">{t("sale.add")}</Link></div>
         {listings.isError && <Failed error={listings.error} retry={() => listings.refetch()} />}
@@ -60,6 +68,100 @@ export function MeView() {
         <div className={s.stack}><Email me={me} /><NewCode onCode={setCode} /></div>
       </section>
     </>
+  );
+}
+
+/** News is seen once the page is open and stays marked for this visit. Requests stay until answered. */
+function Notifications() {
+  const t = useTranslations("notice");
+  const qc = useQueryClient();
+  const { data } = useNotices(true);
+  const [fresh, setFresh] = useState<number[]>([]);
+  const box = useFlip<HTMLDivElement>();
+  const { mutate: read } = useMutation({
+    mutationFn: () => api<Notices>("/notifications/read", { method: "POST" }),
+    onSuccess: (n) => qc.setQueryData(["notices"], n),
+  });
+  const unread = data?.items.filter((n) => !n.read).map((n) => n.id).join(",");
+  useEffect(() => {
+    if (!unread) return;
+    const timer = setTimeout(() => {
+      setFresh((f) => [...f, ...unread.split(",").map(Number)]);
+      read();
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [unread, read]);
+  const [all, setAll] = useState(false);
+  if (!data?.items.length && !data?.requests.length) return null;
+  return (
+    <section className={s.block}>
+      <div className={s.blockHead}><h2 className={s.h2}>{t("title")}</h2></div>
+      <div ref={box} className={s.stack}>
+        {data.requests.map((r) => <RequestRow key={`${r.trip_id}-${r.user_id}`} r={r} />)}
+        {data.items.slice(0, all ? 30 : 4).map((n) => <NoticeRow key={n.id} n={n} isNew={!n.read || fresh.includes(n.id)} />)}
+      </div>
+      {!all && data.items.length > 4 && <button className={s.link} onClick={() => setAll(true)}>{t("more")}</button>}
+    </section>
+  );
+}
+
+function NoticeRow({ n, isNew }: { n: Notice; isNew: boolean }) {
+  const t = useTranslations("notice");
+  const locale = useLocale();
+  const className = clsx(s.notice, isNew && s.noticeNew);
+  const body = <><b>{t(n.kind, { actor: n.actor })}</b><small>{dayMonth(n.starts_at, locale)} {clock(n.starts_at)}, {n.meeting_point}. {ago(n.created_at, locale)}</small></>;
+  return n.open ? <Link className={className} href={`/trips/${n.trip_id}`}>{body}</Link> : <div className={className}>{body}</div>;
+}
+
+const years = (v: string) => (v.trim() === "" ? null : Number(v));
+
+function Profile({ me }: { me: User }) {
+  const t = useTranslations();
+  const qc = useQueryClient();
+  const { fail } = useMember();
+  const [phone, setPhone] = useState(phoneText(me.phone ?? ""));
+  const [telegram, setTelegram] = useState(me.telegram ?? "");
+  const [ski, setSki] = useState(String(me.ski_years ?? ""));
+  const [board, setBoard] = useState(String(me.snowboard_years ?? ""));
+  const [hobbies, setHobbies] = useState(me.hobbies ?? "");
+  const keep = (user: User) => qc.setQueryData(["me"], user);
+  const save = useMutation({
+    mutationFn: () => api<User>("/auth/profile", { method: "PUT", body: { phone, telegram, ski_years: years(ski), snowboard_years: years(board), hobbies } }),
+    onSuccess: (user) => {
+      keep(user);
+      setPhone(phoneText(user.phone ?? ""));
+      setTelegram(user.telegram ?? "");
+      setHobbies(user.hobbies ?? "");
+    },
+  });
+  const photo = useMutation({ mutationFn: async (f: File) => api<User>("/auth/photo", { method: "POST", body: await photoForm(f, 1024) }), onSuccess: keep, onError: fail });
+  const remove = useMutation({ mutationFn: () => api<User>("/auth/photo", { method: "DELETE" }), onSuccess: keep, onError: fail });
+  return (
+    <section className={clsx(s.card, s.block)}>
+      <div className={s.meFace}>
+        <div className={s.faceBox}><Face i={{ id: me.id, photo: me.photo, name: t("me.photoAlt") }} /></div>
+        <div className={s.stack}>
+          <PhotoInput label={t(me.photo ? "me.photoChange" : "me.photoAdd")} busy={photo.isPending} onFiles={([f]) => photo.mutate(f)} />
+          {me.photo && <div><SureButton className={s.link} onSure={() => remove.mutate()}>{t("me.photoRemove")}</SureButton></div>}
+        </div>
+      </div>
+      <form className={s.form} onChange={() => save.reset()} onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+        <Field label={t("sell.phone")}><input className={s.input} type="tel" maxLength={30} autoComplete="tel" placeholder="+998 90 123 45 67" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label="Telegram"><input className={s.input} maxLength={60} autoCapitalize="none" autoCorrect="off" spellCheck={false} placeholder="username" value={telegram} onChange={(e) => setTelegram(e.target.value)} /></Field>
+        <fieldset className={s.group}>
+          <legend>{t("me.experience")}</legend>
+          <div className={s.two}>
+            <Field label={t("me.ski")}><input className={s.input} type="number" inputMode="numeric" min={0} max={80} value={ski} onChange={(e) => setSki(e.target.value)} /></Field>
+            <Field label={t("me.snowboard")}><input className={s.input} type="number" inputMode="numeric" min={0} max={80} value={board} onChange={(e) => setBoard(e.target.value)} /></Field>
+          </div>
+        </fieldset>
+        <Field label={t("me.hobbies")}><input className={s.input} maxLength={200} placeholder={t("me.hobbiesHint")} value={hobbies} onChange={(e) => setHobbies(e.target.value)} /></Field>
+        <ErrorLine error={save.error} />
+        {save.isSuccess && <p className={s.meta} role="status"><Check size={18} aria-hidden /> {t("me.saved")}</p>}
+        <div><button className={s.btn} disabled={save.isPending}>{t(save.isPending ? "common.saving" : "common.save")}</button></div>
+        <p className={s.meta}>{t("me.contactNote")}</p>
+      </form>
+    </section>
   );
 }
 

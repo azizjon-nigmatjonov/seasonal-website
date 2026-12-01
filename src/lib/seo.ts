@@ -3,7 +3,7 @@ import { BACKEND_URL, edgeHeaders } from "./backend";
 import { isLocale, localePath, locales, localeTags, type Locale } from "./i18n/config";
 import { getTranslator } from "./i18n/server";
 
-type Key = "nav.articles" | "nav.learn" | "nav.sale" | "nav.send" | "teach.title" | "sell.title" | "auth.join" | "auth.login" | "auth.recover" | "me.title" | "me.email" | "owner.title" | "ask.title";
+type Key = "nav.articles" | "trip.title" | "trip.open" | "nav.learn" | "nav.sale" | "nav.send" | "teach.title" | "sell.title" | "auth.join" | "auth.login" | "auth.recover" | "me.title" | "me.email" | "owner.title" | "ask.title";
 const PRIVATE = new Set<string>(["join", "login", "recover", "reset", "verify", "me", "owner"]);
 
 const languages = (path: string) => Object.fromEntries(locales.map((l) => [localeTags[l], localePath(l, path)]));

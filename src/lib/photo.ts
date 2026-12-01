@@ -15,9 +15,9 @@ export async function shrink(file: File, max = 1600): Promise<Blob> {
     return file;
   }
 }
-export async function photoForm(file: File): Promise<FormData> {
+export async function photoForm(file: File, max?: number): Promise<FormData> {
   const form = new FormData();
-  const blob = await shrink(file);
+  const blob = await shrink(file, max);
   form.append("file", blob, blob === file ? file.name : "photo.jpg");
   return form;
 }

@@ -7,9 +7,25 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "use-intl";
 import { api, ApiError } from "@/lib/api/client";
 import type { ChatMessage, ChatReply, PendingAction } from "@/lib/api/types";
+import { clock, dayMonth } from "@/lib/format";
 import s from "@/styles/sign.module.css";
 import { Reply } from "./reply";
 import { useErrorText } from "./ui";
+
+/** What will be saved, one line each. */
+function Summary({ rows }: { rows: PendingAction["summary"] }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const label = (k: string) => (t.has(`card.${k}` as "card.kind") ? t(`card.${k}` as "card.kind") : k);
+  const value = (k: string, v: string) => {
+    if (k === "starts_at" && !Number.isNaN(Date.parse(v))) return `${dayMonth(v, locale)}, ${clock(v)}`;
+    if (k === "kind") return t(v === "alert" ? "card.alert" : "card.article");
+    if (k === "mode") return t(v === "rent" ? "sell.rent" : "sell.sale");
+    if (k === "condition" && t.has(`sale.condition.${v}` as "sale.condition.good")) return t(`sale.condition.${v}` as "sale.condition.good");
+    return v;
+  };
+  return <dl className={s.summary}>{rows.map(([k, v]) => <div key={k}><dt>{label(k)}</dt><dd>{value(k, v)}</dd></div>)}</dl>;
+}
 
 export function AskView() {
   const t = useTranslations("ask");
@@ -31,10 +47,14 @@ export function AskView() {
   });
   // The write happens only here, after a tap, and no model is involved.
   const run = useMutation({
-    mutationFn: (a: PendingAction) => api<ChatReply>("/agent/chat", { method: "POST", body: { approved_action: { tool: a.tool, args: a.args }, lang: locale } }),
-    onSuccess: (r) => {
+    mutationFn: async (a: PendingAction) => {
+      const r = await api<ChatReply>("/agent/chat", { method: "POST", body: { approved_action: { tool: a.tool, args: a.args }, lang: locale } });
+      if (!r.done) throw new ApiError(400, r.reply);
+      return JSON.parse(r.reply) as { id?: number };
+    },
+    onSuccess: ({ id }, { tool }) => {
       setAction(null);
-      reply(r.reply || t("done"));
+      reply(tool === "create_trip" ? t("didTrip", { path: `/trips/${id}` }) : tool === "create_listing" ? t("didListing", { path: `/sale/${id}` }) : t("didInfo", { path: "/" }));
       qc.invalidateQueries();
     },
   });
@@ -52,6 +72,7 @@ export function AskView() {
     const all: ChatMessage[] = [...messages, { role: "user", content: line }];
     setMessages(all);
     setAction(null);
+    run.reset();
     setText("");
     ask.mutate(all);
   };
@@ -69,13 +90,13 @@ export function AskView() {
           </div>
         )}
         {messages.map((m, n) => m.role === "user" ? <p key={n} className={s.said}>{m.content}</p> : <Reply key={n} text={m.content} />)}
-        {ask.isPending && <p className={s.reply}>{t("thinking")}…</p>}
+        {ask.isPending && <p className={clsx(s.reply, s.thinking)}>{t("thinking")}</p>}
         {action && (
           <div className={s.note}>
-            <p>{action.summary}</p>
+            <Summary rows={action.summary} />
             <div className={s.actions} style={{ marginTop: "0.75rem" }}>
               <button className={s.btn} disabled={run.isPending} onClick={() => run.mutate(action)}>{t("confirm")}</button>
-              <button className={s.link} onClick={() => setAction(null)}>{t("decline")}</button>
+              <button className={s.link} onClick={() => { setAction(null); run.reset(); }}>{t("decline")}</button>
             </div>
           </div>
         )}
