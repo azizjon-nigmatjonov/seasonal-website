@@ -307,6 +307,7 @@ select.input { appearance: none; padding-right: 2.5rem; background: #fff url("da
   .fork { grid-template-columns: minmax(0, 1fr) 290px; gap: 1.5rem; padding: 1.5rem; align-items: center; }
   .bar { position: static; padding: 0; }
   .bar > * { flex: 0 1 auto; }
+  .bar > .askForm { flex: 1 1 auto; max-width: 680px; }
   .profile { grid-template-columns: 340px minmax(0, 1fr); gap: 2rem; align-items: start; }
   .profileFace { aspect-ratio: 4 / 5; max-height: none; }
   .gear li { grid-template-columns: 13rem minmax(0, 1fr) auto; }

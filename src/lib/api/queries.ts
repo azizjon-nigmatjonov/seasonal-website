@@ -33,7 +33,7 @@ function useLive<T>(options: UseQueryOptions<T>): UseQueryResult<T> {
 export const useMe = () =>
   useLive({
     queryKey: ["me"],
-    queryFn: () => api<User>("/auth/me").catch((e) => {
+    queryFn: () => api<User | null>("/auth/me").catch((e) => {
       if (e instanceof ApiError && e.status === 401) return null;
       throw e;
     }),
