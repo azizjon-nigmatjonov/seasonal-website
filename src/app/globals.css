@@ -1,0 +1,61 @@
+@import "tailwindcss";
+
+:root {
+  --snow: #eef3f7;
+  --plate: #ffffff;
+  --shade: #e2eaf1;
+  --ink: #15191d;
+  --soft: #4b545c;
+  --line: #cfd8df;
+  --steel: #59636b;
+  --green: #00753a;
+  --blue: #0b53ad;
+  --red: #c6102c;
+  --yellow: #ffcf1a;
+  --orange: #f4511e;
+  --orange-deep: #b93305;
+  /* Colours of the drawn gear and people. */
+  --a1: var(--blue);
+  --a2: var(--yellow);
+  --a3: var(--ink);
+  --a4: #ffffff;
+  --p-bg: #cfe0f1;
+  --p-hill: #ffffff;
+  --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding: 4.5rem 0 6rem;
+  scrollbar-color: var(--steel) var(--snow);
+}
+body {
+  margin: 0;
+}
+body.sign {
+  background: var(--snow);
+  color: var(--ink);
+  font: 400 1.0625rem/1.5 var(--font-text), sans-serif;
+  accent-color: var(--blue);
+  overflow-wrap: break-word;
+  -webkit-tap-highlight-color: rgb(11 83 173 / 0.15);
+}
+body.sign ::selection {
+  background: var(--yellow);
+  color: var(--ink);
+}
+body.sign :focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+body.sign :is(button, select, summary, [role="button"]):not(:disabled) {
+  cursor: pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-duration: 1ms !important;
+    animation-duration: 1ms !important;
+  }
+}
