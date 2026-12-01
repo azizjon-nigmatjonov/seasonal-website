@@ -238,7 +238,10 @@ select.input { appearance: none; padding-right: 2.5rem; background: #fff url("da
 /* --- chat --- */
 .chat { display: grid; gap: 0.75rem; margin-top: 1.25rem; }
 .said { justify-self: end; max-width: 88%; background: var(--blue); color: #fff; padding: 0.75rem 1rem; white-space: pre-line; }
-.reply { justify-self: start; max-width: 94%; background: var(--plate); padding: 0.75rem 1rem; white-space: pre-line; overflow-wrap: anywhere; }
+.reply { justify-self: start; max-width: 94%; background: var(--plate); padding: 0.75rem 1rem; overflow-wrap: anywhere; }
+.reply p + p, .reply p + ul, .reply ul + p { margin-top: 0.625rem; }
+.reply ul { margin: 0.375rem 0 0; padding-left: 1.125rem; list-style: square; }
+.reply li + li { margin-top: 0.375rem; }
 .askForm { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
 .skeleton { background: linear-gradient(100deg, #e2eaf1 40%, #f4f8fb 50%, #e2eaf1 60%) 0 0 / 220% 100%; animation: shine 1.400s linear infinite; min-height: 120px; }
 @keyframes shine { to { background-position: -220% 0; } }

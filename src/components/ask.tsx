@@ -8,6 +8,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { api, ApiError } from "@/lib/api/client";
 import type { ChatMessage, ChatReply, PendingAction } from "@/lib/api/types";
 import s from "@/styles/sign.module.css";
+import { Reply } from "./reply";
 import { useErrorText } from "./ui";
 
 export function AskView() {
@@ -37,7 +38,13 @@ export function AskView() {
       qc.invalidateQueries();
     },
   });
-  useEffect(() => { if (messages.length) end.current?.scrollIntoView({ block: "end" }); }, [messages, action, ask.isPending]);
+  useEffect(() => {
+    if (!messages.length) return;
+    const answered = messages.at(-1)?.role === "assistant" && !action;
+    const answers = document.querySelectorAll(`.${s.reply}`);
+    if (answered) answers[answers.length - 1]?.scrollIntoView({ block: "start" });
+    else end.current?.scrollIntoView({ block: "end" });
+  }, [messages, action, ask.isPending]);
 
   const submit = (content: string) => {
     const line = content.trim();
@@ -61,7 +68,7 @@ export function AskView() {
             {(["s1", "s2", "s3", "s4"] as const).map((k) => <button key={k} className={clsx(s.btn, s.btnLine)} style={{ justifyContent: "flex-start", textAlign: "left" }} onClick={() => submit(t(k))}>{t(k)}</button>)}
           </div>
         )}
-        {messages.map((m, n) => <p key={n} className={m.role === "user" ? s.said : s.reply}>{m.content}</p>)}
+        {messages.map((m, n) => m.role === "user" ? <p key={n} className={s.said}>{m.content}</p> : <Reply key={n} text={m.content} />)}
         {ask.isPending && <p className={s.reply}>{t("thinking")}…</p>}
         {action && (
           <div className={s.note}>
