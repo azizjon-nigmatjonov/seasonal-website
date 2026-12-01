@@ -15,6 +15,7 @@ import { photoForm } from "@/lib/photo";
 import { RecoveryCode } from "./auth";
 import { Face } from "./learn";
 import { Hang } from "./sale";
+import { TelegramCard } from "./telegram";
 import { Back, ErrorLine, Failed, Field, Link, Loading, NeedAccount, PhotoInput, SureButton, useGo, useMember } from "./ui";
 import { RequestRow } from "./waiting";
 
@@ -45,6 +46,7 @@ export function MeView() {
         <button className={clsx(s.btn, s.btnLine)} disabled={logout.isPending} onClick={() => logout.mutate()}>{t("auth.logout")}</button>
       </div>
       <Notifications />
+      <TelegramCard id={me.id} />
       <Profile me={me} />
       <section className={s.block}>
         <div className={s.blockHead}><h2 className={s.h2}>{t("me.listings")}</h2><Link className={s.link} href="/sale/new">{t("sale.add")}</Link></div>

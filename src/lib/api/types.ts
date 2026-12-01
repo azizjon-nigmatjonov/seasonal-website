@@ -63,6 +63,7 @@ export type NoticeKind = "asked" | "accepted" | "declined" | "removed" | "left" 
 export type Notice = { id: number; kind: NoticeKind; trip_id: number; actor: string; starts_at: string; meeting_point: string; created_at: string; read: boolean; open: boolean };
 export type JoinRequest = { trip_id: number; user_id: number; username: string; photo: string | null; starts_at: string; meeting_point: string; full: boolean };
 export type Notices = { unread: number; requests: JoinRequest[]; items: Notice[] };
+export type Telegram = { bot: string | null; linked: boolean };
 export type Page<T> = { items: T[]; total: number };
 export type ChatMessage = { role: "user" | "assistant"; content: string };
 export type PendingAction = { tool: string; args: Record<string, unknown>; summary: [string, string][] };

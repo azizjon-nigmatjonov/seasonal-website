@@ -12,6 +12,7 @@ import { clock, dayIn, dayMonth, dayValue, nextDay, phoneText, tashkentIso, time
 import { useFlip } from "@/lib/motion";
 import s from "@/styles/sign.module.css";
 import { Face } from "./learn";
+import { TelegramOffer } from "./telegram";
 import { Back, Complain, ErrorLine, Failed, Field, Link, Loading, NeedAccount, Share, Stepper, SureButton, useGo, useMember } from "./ui";
 import { When } from "./when";
 
@@ -147,6 +148,7 @@ export function TripView({ id }: { id: number }) {
         </div>
       </section>
       {x.my_status === "owner" && <Requests trip={x} />}
+      {x.my_status === "owner" && <TelegramOffer what="requests" className={s.block} />}
       {me === null && <div className={s.block}><NeedAccount text={t("guest")} /></div>}
       {me && !inGroup(x) && <Ask trip={x} me={me} />}
       {inGroup(x) && <MyCar key={`${x.id}`} trip={x} />}
@@ -241,6 +243,7 @@ function Ask({ trip: x, me }: { trip: Trip; me: User }) {
     return (
       <div className={clsx(s.quiet, s.block)} role="status">
         <p>{t("sent")}</p>
+        <TelegramOffer what="answer" />
         <Leave trip={x} label={t("takeBack")} />
       </div>
     );

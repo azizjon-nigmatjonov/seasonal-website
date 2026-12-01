@@ -35,6 +35,7 @@ const en = {
   },
   when: { when: "When", date: "Date", time: "Time", hour: "Hour", minute: "Minute", today: "Today", tomorrow: "Tomorrow", done: "Done" },
   notice: { yes: "Yes", no: "No", more2: "{n} more", nowIn: "{actor} is in the group.", title: "Notifications", more: "Show more", asked: "{actor} asks to join your trip", accepted: "{actor} accepted you", declined: "{actor} did not accept your request", removed: "{actor} removed you from the group", left: "{actor} left your trip", changed: "{actor} changed the time or the place", cancelled: "{actor} cancelled the trip" },
+  telegram: { title: "Notifications in Telegram", text: "You hear at once who asks to join your trip and whether you were accepted. You can answer Yes or No right there.", connect: "Connect Telegram", press: "Press Start in Telegram. This page updates by itself.", on: "Connected. Notifications come from @{bot}.", off: "Disconnect", answer: "Get the answer in Telegram", requests: "Get requests in Telegram" },
   card: { kind: "What", text: "Text", source: "Source", mode: "Sale or rent", title: "Title", price: "Price", condition: "Condition", contact: "Contact", starts_at: "When", meeting_point: "Where", people: "People", free_seats: "Free seats", note: "Note", alert: "Alert", article: "Article" },
   articles: {
     title: "Which way?", lead: "Riders decide what becomes an article: {needed} approvals in a day, and more approvals than rejections.", noDebates: "Nothing is being debated. Send what you know and riders will vote on it.",

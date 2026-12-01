@@ -5,7 +5,7 @@ import { useSyncExternalStore } from "react";
 import { api, ApiError } from "./client";
 import type {
   Alert, Article, ArticleCard, Comment, Complaint, Contact, Instructor, Listing, MyProfile, NewsPage, Notices, Page, Review,
-  Submission, Target, Trip, User, Vote, Waiting,
+  Submission, Target, Telegram, Trip, User, Vote, Waiting,
 } from "./types";
 
 export function query(params: Record<string, string | number | boolean | null | undefined>): string {
@@ -43,8 +43,28 @@ export const useMe = () =>
 export const useNews = () => useLive({ queryKey: ["news"], queryFn: () => api<NewsPage>("/news"), refetchInterval: 60_000 });
 export const useTrips = () => useLive({ queryKey: ["trips"], queryFn: () => api<Trip[]>("/trips") });
 export const useTrip = (id: number) => useLive({ queryKey: ["trip", id], queryFn: () => api<Trip>(`/trips/${id}`), refetchInterval: 30_000 });
+/** Looked at again on return: a request may have been answered in Telegram meanwhile. */
 export const useNotices = (on: boolean) =>
-  useLive({ queryKey: ["notices"], queryFn: () => api<Notices>("/notifications"), enabled: on, refetchInterval: 30_000 });
+  useLive({ queryKey: ["notices"], queryFn: () => api<Notices>("/notifications"), enabled: on, refetchInterval: 30_000, refetchOnWindowFocus: "always" });
+/** A bot, if this server has one, and whether this account is connected to it. */
+export const useTelegram = (userId: number | undefined, waits = false) =>
+  useLive<Telegram>({
+    queryKey: ["telegram", userId],
+    queryFn: () => api<Telegram>("/telegram"),
+    enabled: !!userId,
+    refetchOnWindowFocus: "always",
+    refetchInterval: (q) => (waits && !q.state.data?.linked ? 3000 : false),
+  });
+/** A code lives 20 minutes on the server; here it is renewed in time. */
+export const useTelegramLink = (userId: number | undefined, lang: string) =>
+  useLive<{ url: string }>({
+    queryKey: ["telegram", userId, "link", lang],
+    queryFn: () => api<{ url: string }>("/telegram/link", { method: "POST", body: { lang } }),
+    enabled: !!userId,
+    staleTime: 8 * 60_000,
+    gcTime: 10 * 60_000,
+    refetchInterval: 8 * 60_000,
+  });
 export const useDebates = () => useLive({ queryKey: ["debates"], queryFn: () => api<Article[]>("/debates") });
 export const useArticles = (p: { category?: string; q?: string; limit?: number }) =>
   useLive({ queryKey: ["articles", p], queryFn: () => api<Page<ArticleCard>>(`/articles${query(p)}`), placeholderData: (d) => d });
@@ -146,7 +166,10 @@ export function useTripAction(id: number) {
       qc.invalidateQueries({ queryKey: ["notices"] });
     },
     // Somebody else was faster: show how it is now.
-    onError: () => qc.invalidateQueries({ queryKey: ["trip", id] }),
+    onError: () => {
+      qc.invalidateQueries({ queryKey: ["trip", id] });
+      qc.invalidateQueries({ queryKey: ["notices"] });
+    },
   });
 }
 export const useContact = (kind: "listings" | "instructors", id: number) =>

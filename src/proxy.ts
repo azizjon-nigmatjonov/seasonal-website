@@ -44,6 +44,6 @@ export function proxy(req: NextRequest) {
 }
 
 export const config = {
-  // The API, and every page: not Next's own files, the design previews, or anything with an extension.
-  matcher: ["/api/:path*", "/((?!api|_next|designs|.*\\..*).*)"],
+  // The API, and every page: not Next's own files, or anything with an extension.
+  matcher: ["/api/:path*", "/((?!api|_next|.*\\..*).*)"],
 };
